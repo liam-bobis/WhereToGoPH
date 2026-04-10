@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Destination Picker</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-wrap">
+
+    <div class="ad-box ad-top">
+      Top Banner Ad Space<br>
+      Replace this box with your Google AdSense code
+    </div>
+
+    <div class="container">
+      <div class="topbar">
+        <div class="title">
+          <h1>Destination Picker</h1>
+          <p>Not sure where to go? Let the picker decide.</p>
+        </div>
+        <button class="toggle-btn" id="darkModeBtn">🌙 Dark Mode</button>
+      </div>
+
+      <div class="main-layout">
+        <div class="main-content">
+
+          <div class="controls">
+            <select id="categoryFilter">
+              <option value="all">All Categories</option>
+              <option value="nature">Nature</option>
+              <option value="food">Food</option>
+              <option value="shopping">Shopping</option>
+              <option value="adventure">Adventure</option>
+              <option value="relax">Relax</option>
+              <option value="culture">Culture</option>
+            </select>
+
+            <select id="budgetFilter">
+              <option value="all">All Budgets</option>
+              <option value="low">₱ Low Budget</option>
+              <option value="medium">₱₱ Medium Budget</option>
+              <option value="high">₱₱₱ High Budget</option>
+            </select>
+
+            <select id="moodFilter">
+              <option value="all">Any Mood</option>
+              <option value="chill">Chill</option>
+              <option value="fun">Fun</option>
+              <option value="romantic">Romantic</option>
+              <option value="solo">Solo</option>
+              <option value="family">Family</option>
+              <option value="barkada">Barkada</option>
+            </select>
+
+            <input
+              type="text"
+              id="locationFilter"
+              placeholder="Type a location (e.g. Quezon City)"
+            >
+
+            <select id="distanceFilter">
+              <option value="all">Any Distance</option>
+              <option value="near">Near</option>
+              <option value="mid">Mid</option>
+              <option value="far">Far</option>
+            </select>
+
+            <select id="timeFilter">
+              <option value="all">Any Time of Day</option>
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="night">Night</option>
+            </select>
+
+            <select id="durationFilter">
+              <option value="all">Any Duration</option>
+              <option value="quick">Quick</option>
+              <option value="half-day">Half-day</option>
+              <option value="whole-day">Whole-day</option>
+              <option value="overnight">Overnight</option>
+            </select>
+
+            <button class="action-btn" id="pickBtn">🎯 Pick a Destination</button>
+          </div>
+
+          <div class="result-box" id="resultBox">
+            <div class="result-content">
+              <h2>Loading destinations...</h2>
+              <p>Please wait a moment.</p>
+            </div>
+          </div>
+
+          <div class="ad-box ad-middle">
+            In-Content Ad Space<br>
+            Replace this box with your Google AdSense code
+          </div>
+
+          <div class="section-title">Available Destinations</div>
+          <div class="card-grid" id="cardGrid"></div>
+          <div class="no-results hidden" id="noResults">No places match your filters.</div>
+        </div>
+
+        <aside class="side-ad">
+          <div class="ad-box">
+            Sidebar Ad Space<br>
+            Replace this box with your Google AdSense code
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="ad-box ad-bottom">
+      Bottom Banner Ad Space<br>
+      Replace this box with your Google AdSense code
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+    let places = [];
+
+    const categoryFilter = document.getElementById("categoryFilter");
+    const budgetFilter = document.getElementById("budgetFilter");
+    const moodFilter = document.getElementById("moodFilter");
+    const locationFilter = document.getElementById("locationFilter");
+    const distanceFilter = document.getElementById("distanceFilter");
+    const timeFilter = document.getElementById("timeFilter");
+    const durationFilter = document.getElementById("durationFilter");
+
+    const pickBtn = document.getElementById("pickBtn");
+    const resultBox = document.getElementById("resultBox");
+    const cardGrid = document.getElementById("cardGrid");
+    const noResults = document.getElementById("noResults");
+    const darkModeBtn = document.getElementById("darkModeBtn");
+
+    async function loadPlaces() {
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=getPlaces`);
+        const data = await response.json();
+
+        places = Array.isArray(data) ? data : [];
+
+        renderCards();
+
+        resultBox.innerHTML = `
+          <div class="result-content">
+            <h2>No destination picked yet</h2>
+            <p>Choose filters or press the button to get a random suggestion.</p>
+          </div>
+        `;
+      } catch (error) {
+        console.error("Error loading places:", error);
+        resultBox.innerHTML = `
+          <div class="result-content">
+            <h2>Failed to load destinations</h2>
+            <p>Check your Google Apps Script URL and deployment settings.</p>
+          </div>
+        `;
+      }
+    }
+
+    function getFilteredPlaces() {
+      const category = categoryFilter.value;
+      const budget = budgetFilter.value;
+      const mood = moodFilter.value;
+      const location = locationFilter.value.trim().toLowerCase();
+      const distance = distanceFilter.value;
+      const time = timeFilter.value;
+      const duration = durationFilter.value;
+
+      return places.filter(place => {
+        const placeMood = Array.isArray(place.mood)
+          ? place.mood
+          : String(place.mood || "")
+              .split(",")
+              .map(item => item.trim().toLowerCase())
+              .filter(Boolean);
+
+        const placeTimeOfDay = Array.isArray(place.timeofday)
+          ? place.timeofday
+          : String(place.timeofday || "")
+              .split(",")
+              .map(item => item.trim().toLowerCase())
+              .filter(Boolean);
+
+        const placeLocation = String(place.location || "").trim().toLowerCase();
+
+        const matchCategory = category === "all" || place.category === category;
+        const matchBudget = budget === "all" || place.budget === budget;
+        const matchMood = mood === "all" || placeMood.includes(mood);
+        const matchLocation = location === "" || placeLocation === location;
+        const matchDistance = distance === "all" || place.distance === distance;
+        const matchTime = time === "all" || placeTimeOfDay.includes(time);
+        const matchDuration = duration === "all" || place.duration === duration;
+
+        return (
+          matchCategory &&
+          matchBudget &&
+          matchMood &&
+          matchLocation &&
+          matchDistance &&
+          matchTime &&
+          matchDuration
+        );
+      });
+    }
+
+    function renderCards() {
+      const filtered = getFilteredPlaces();
+      cardGrid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        noResults.classList.remove("hidden");
+        return;
+      }
+
+      noResults.classList.add("hidden");
+
+      filtered.forEach(place => {
+        const moodArray = Array.isArray(place.mood)
+          ? place.mood
+          : String(place.mood || "")
+              .split(",")
+              .map(item => item.trim())
+              .filter(Boolean);
+
+        const timeArray = Array.isArray(place.timeofday)
+          ? place.timeofday
+          : String(place.timeofday || "")
+              .split(",")
+              .map(item => item.trim())
+              .filter(Boolean);
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        card.innerHTML = `
+          ${place.image ? `<img src="${place.image}" alt="${escapeHtml(place.name)}" class="card-img">` : ""}
+          <h3>${escapeHtml(place.name)}</h3>
+          <p>${escapeHtml(place.description || "")}</p>
+          <p><strong>Budget:</strong> ${formatBudget(place.budget)}</p>
+          <p><strong>Category:</strong> ${capitalize(place.category || "")}</p>
+          <p><strong>Location:</strong> ${titleCase(place.location || "")}</p>
+          <p><strong>Distance:</strong> ${capitalize(place.distance || "")}</p>
+          <p><strong>Best Time:</strong> ${timeArray.map(titleCase).join(", ")}</p>
+          <p><strong>Duration:</strong> ${capitalize(place.duration || "")}</p>
+          <div class="mini-tags">
+            ${moodArray.map(tag => `<span>${capitalize(tag)}</span>`).join("")}
+          </div>
+        `;
+
+        cardGrid.appendChild(card);
+      });
+    }
+
+    function pickRandomPlace() {
+      const filtered = getFilteredPlaces();
+
+      if (filtered.length === 0) {
+        resultBox.innerHTML = `
+          <div class="result-content">
+            <h2>No destination found</h2>
+            <p>Try changing your filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const selected = filtered[Math.floor(Math.random() * filtered.length)];
+      const timeArray = Array.isArray(selected.timeofday)
+        ? selected.timeofday
+        : String(selected.timeofday || "")
+            .split(",")
+            .map(item => item.trim())
+            .filter(Boolean);
+
+      resultBox.innerHTML = `
+        <div class="result-content">
+          ${selected.image ? `<img src="${selected.image}" alt="${escapeHtml(selected.name)}" class="result-img">` : ""}
+          <h2>${escapeHtml(selected.name)}</h2>
+          <p>${escapeHtml(selected.description || "")}</p>
+          <p><strong>Category:</strong> ${capitalize(selected.category || "")}</p>
+          <p><strong>Budget:</strong> ${formatBudget(selected.budget)}</p>
+          <p><strong>Location:</strong> ${titleCase(selected.location || "")}</p>
+          <p><strong>Distance:</strong> ${capitalize(selected.distance || "")}</p>
+          <p><strong>Best Time:</strong> ${timeArray.map(titleCase).join(", ")}</p>
+          <p><strong>Duration:</strong> ${capitalize(selected.duration || "")}</p>
+          <div class="tag-line">${escapeHtml(selected.vibe || "")}</div>
+        </div>
+      `;
+    }
+
+    function formatBudget(value) {
+      const budget = String(value || "").toLowerCase();
+
+      if (budget === "low") return "₱ Low";
+      if (budget === "medium") return "₱₱ Medium";
+      if (budget === "high") return "₱₱₱ High";
+
+      return capitalize(budget);
+    }
+
+    function capitalize(text) {
+      const value = String(text || "").trim();
+      return value ? value.charAt(0).toUpperCase() + value.slice(1) : "";
+    }
+
+    function titleCase(text) {
+      return String(text || "")
+        .split(" ")
+        .map(word => word ? word.charAt(0).toUpperCase() + word.slice(1) : "")
+        .join(" ");
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    categoryFilter.addEventListener("change", renderCards);
+    budgetFilter.addEventListener("change", renderCards);
+    moodFilter.addEventListener("change", renderCards);
+    locationFilter.addEventListener("input", renderCards);
+    distanceFilter.addEventListener("change", renderCards);
+    timeFilter.addEventListener("change", renderCards);
+    durationFilter.addEventListener("change", renderCards);
+
+    pickBtn.addEventListener("click", pickRandomPlace);
+
+    darkModeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      darkModeBtn.textContent = document.body.classList.contains("dark")
+        ? "☀️ Light Mode"
+        : "🌙 Dark Mode";
+    });
+
+    loadPlaces();
+  </script>
+</body>
+</html>
